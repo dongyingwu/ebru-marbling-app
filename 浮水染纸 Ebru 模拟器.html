@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>浮水染纸工坊 · Ebru Marbling Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #111214;
+      color: #e8e6e1;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    .font-serif-sc {
+      font-family: 'Noto Serif SC', Georgia, serif;
+    }
+
+    /* 自定义滑块样式 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: #2f3237;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e8c796;
+      border: 2px solid #181a1d;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #e8c796;
+      border: 2px solid #181a1d;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 画布柔和纸张阴影 */
+    .paper-frame {
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.65),
+        0 4px 16px rgba(0, 0, 0, 0.4),
+        0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    /* 细腻滚动条 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #30343a;
+      border-radius: 999px;
+    }
+
+    /* 色块选中外环 */
+    .swatch-active {
+      box-shadow: 0 0 0 2px #181a1d, 0 0 0 4px #e8c796;
+      transform: scale(1.08);
+    }
+
+    /* 禁止画布触摸时页面拖动 */
+    #marblingCanvas {
+      touch-action: none;
+      display: block;
+    }
+  </style>
+</head>
+<body class="flex flex-col md:flex-row h-full w-full bg-[#111214] select-none">
+
+  <!-- 左侧工作台侧栏（桌面端） / 底部工具栏（移动端） -->
+  <aside class="order-2 md:order-1 w-full md:w-[300px] lg:w-[320px] h-auto max-h-[46vh] md:max-h-full md:h-full bg-[#181a1d] border-t md:border-t-0 md:border-r border-[#272a2f] flex flex-col shrink-0 z-20">
+    <!-- 顶部标题 -->
+    <div class="hidden md:flex items-center justify-between px-5 py-4 border-b border-[#272a2f]">
+      <div>
+        <h1 class="font-serif-sc text-lg font-semibold tracking-wide text-[#f2efe9]">浮水染纸工坊</h1>
+        <p class="text-[11px] text-[#8d9199] mt-0.5">Ebru 物理模拟 · 无水印高清导出</p>
+      </div>
+      <div class="w-8 h-8 rounded-full bg-[#24272c] border border-[#32363d] flex items-center justify-center text-[#e8c796]">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 可滚动控制区域 -->
+    <div class="flex-1 overflow-y-auto custom-scroll px-4 py-3 md:px-5 md:py-4 space-y-4">
+
+      <!-- 工具选择 -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-[#9ca0a8] tracking-wider">工具模式</span>
+          <span id="dropCountBadge" class="text-[11px] text-[#7c818a]">0 滴墨</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5" id="toolButtons">
+          <button data-tool="drop" class="tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+            <span>滴墨</span>
+          </button>
+          <button data-tool="tine" class="tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M5 19L19 5"/>
+              <path d="M15 5h4v4"/>
+            </svg>
+            <span>针挑</span>
+          </button>
+          <button data-tool="comb" class="tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="6" x2="20" y2="6"/>
+              <line x1="6" y1="6" x2="6" y2="18"/>
+              <line x1="10" y1="6" x2="10" y2="18"/>
+              <line x1="14" y1="6" x2="14" y2="18"/>
+              <line x1="18" y1="6" x2="18" y2="18"/>
+            </svg>
+            <span>梳子</span>
+          </button>
+          <button data-tool="swirl" class="tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 12c0-2 1.5-3 3-3s3 1.5 3 3.5c0 3-2.5 5.5-6 5.5-4.5 0-7.5-3.5-7.5-8 0-5 4-8.5 9-8.5"/>
+            </svg>
+            <span>漩涡</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 动态参数滑块 -->
+      <section class="bg-[#1f2226] border border-[#2b2f35] rounded-xl p-3 space-y-3" id="paramsPanel">
+        <!-- 滴墨大小 -->
+        <div class="param-group" data-for="drop">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-[#c8cbd0]">墨滴大小</span>
+            <span class="text-[#e8c796] tabular-nums" id="valDropSize">48</span>
+          </div>
+          <input type="range" id="dropSize" min="12" max="140" value="48" />
+        </div>
+
+        <!-- 笔触/强度（针挑、梳子、漩涡） -->
+        <div class="param-group hidden" data-for="tine comb swirl">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-[#c8cbd0]" id="labelStrength">拉拽强度</span>
+            <span class="text-[#e8c796] tabular-nums" id="valStrength">42</span>
+          </div>
+          <input type="range" id="strength" min="8" max="120" value="42" />
+        </div>
+
+        <!-- 衰减宽度（针挑、梳子、漩涡） -->
+        <div class="param-group hidden" data-for="tine comb swirl">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-[#c8cbd0]" id="labelSharpness">衰减宽度</span>
+            <span class="text-[#e8c796] tabular-nums" id="valSharpness">26</span>
+          </div>
+          <input type="range" id="sharpness" min="6" max="90" value="26" />
+        </div>
+
+        <!-- 梳齿间距 -->
+        <div class="param-group hidden" data-for="comb">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="text-[#c8cbd0]">梳齿间距</span>
+            <span class="text-[#e8c796] tabular-nums" id="valCombSpacing">36</span>
+          </div>
+          <input type="range" id="combSpacing" min="14" max="100" value="36" />
+        </div>
+
+        <!-- 梳齿方向 -->
+        <div class="param-group hidden" data-for="comb">
+          <div class="text-xs text-[#c8cbd0] mb-1.5">梳拉方向</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-dir="auto" class="dir-btn py-1.5 text-[11px] rounded-lg border transition-all cursor-pointer">跟随拖动</button>
+            <button data-dir="horizontal" class="dir-btn py-1.5 text-[11px] rounded-lg border transition-all cursor-pointer">水平梳</button>
+            <button data-dir="vertical" class="dir-btn py-1.5 text-[11px] rounded-lg border transition-all cursor-pointer">垂直梳</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 古典矿物色板 -->
+      <section>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-[#9ca0a8] tracking-wider">古典矿物色板</span>
+          <label class="flex items-center gap-1.5 text-[11px] text-[#c8cbd0] cursor-pointer hover:text-[#e8c796] transition-colors">
+            <span>自定义</span>
+            <input type="color" id="customColor" value="#1D3557" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" />
+          </label>
+        </div>
+        <div class="grid grid-cols-4 gap-2" id="paletteGrid"></div>
+      </section>
+
+      <!-- 纸张底色 -->
+      <section>
+        <span class="block text-xs font-medium text-[#9ca0a8] tracking-wider mb-2">宣纸底色</span>
+        <div class="grid grid-cols-4 gap-1.5" id="bgButtons">
+          <button data-bg="#F4F1DE" class="bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer">
+            <span class="w-3 h-3 rounded-full border border-black/20" style="background:#F4F1DE"></span>
+            <span>米白</span>
+          </button>
+          <button data-bg="#FFFFFF" class="bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer">
+            <span class="w-3 h-3 rounded-full border border-black/20" style="background:#FFFFFF"></span>
+            <span>纯白</span>
+          </button>
+          <button data-bg="#E9E1CF" class="bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer">
+            <span class="w-3 h-3 rounded-full border border-black/20" style="background:#E9E1CF"></span>
+            <span>宣纸</span>
+          </button>
+          <button data-bg="#14161A" class="bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer">
+            <span class="w-3 h-3 rounded-full border border-white/25" style="background:#14161A"></span>
+            <span>深黑</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 快捷操作 -->
+      <section>
+        <span class="block text-xs font-medium text-[#9ca0a8] tracking-wider mb-2">快捷操作</span>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btnUndo" class="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#23262b] hover:bg-[#2c3037] border border-[#32363d] text-xs text-[#e2e0db] transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M9 14L4 9l5-5"/>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+            </svg>
+            <span>撤销</span>
+          </button>
+          <button id="btnSplatter" class="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#23262b] hover:bg-[#2c3037] border border-[#32363d] text-xs text-[#e2e0db] transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="8" cy="8" r="2"/>
+              <circle cx="16" cy="9" r="3"/>
+              <circle cx="12" cy="17" r="2.5"/>
+            </svg>
+            <span>随机洒点</span>
+          </button>
+          <button id="btnPreset" class="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#2b261f] hover:bg-[#383024] border border-[#5a4a33] text-xs text-[#f0d3a5] transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8L12 14.6l-5 3.6 1.9-5.8-4.9-3.6h6.1z"/>
+            </svg>
+            <span>细梳示例</span>
+          </button>
+          <button id="btnClear" class="flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#23262b] hover:bg-[#3a2526] border border-[#32363d] hover:border-[#6e3a3d] text-xs text-[#e2e0db] hover:text-[#f5b4b6] transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>
+            </svg>
+            <span>清空画布</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 高清导出 -->
+      <section class="pt-1 pb-2">
+        <span class="block text-xs font-medium text-[#9ca0a8] tracking-wider mb-2">高清无水印导出 PNG</span>
+        <div class="flex gap-1.5">
+          <select id="exportScale" class="flex-1 bg-[#23262b] border border-[#32363d] rounded-lg px-2.5 py-2 text-xs text-[#e8e6e1] outline-none cursor-pointer focus:border-[#e8c796]">
+            <option value="1">1× 画布尺寸</option>
+            <option value="2">2× 高清倍率</option>
+            <option value="2400" selected>2400px 超清大图</option>
+          </select>
+          <button id="btnExport" class="px-4 py-2 rounded-lg bg-[#e8c796] hover:bg-[#f2d6ab] text-[#181612] font-semibold text-xs transition-colors cursor-pointer shrink-0 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+            </svg>
+            <span>导出</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- 右侧主画布区 -->
+  <main class="order-1 md:order-2 flex-1 flex flex-col items-center justify-center relative overflow-hidden p-3 sm:p-6 md:p-8 bg-[radial-gradient(circle_at_center,_#1b1d21_0%,_#0f1012_100%)]">
+    <!-- 顶部浮层提示（移动端也可见标题） -->
+    <div class="w-full max-w-[920px] flex items-center justify-between mb-2 md:mb-3 px-1">
+      <div class="flex items-center gap-2">
+        <span class="md:hidden font-serif-sc text-sm font-semibold text-[#f2efe9]">浮水染纸工坊</span>
+        <span id="statusHint" class="text-[11px] sm:text-xs text-[#9ca0a8] bg-[#1b1d21]/90 border border-[#2c2f36] px-2.5 py-1 rounded-full">
+          点击或长按画布滴入墨色
+        </span>
+      </div>
+      <div class="text-[11px] text-[#6d727c] hidden sm:block tabular-nums" id="canvasSizeLabel">
+        逻辑画布 900 × 675
+      </div>
+    </div>
+
+    <!-- 纸张画布容器 -->
+    <div id="canvasContainer" class="relative w-full max-w-[920px] aspect-[4/3] max-h-[50vh] md:max-h-[82vh] flex items-center justify-center">
+      <canvas id="marblingCanvas" class="w-full h-full rounded-md paper-frame cursor-crosshair"></canvas>
+    </div>
+
+    <!-- 轻提示 Toast -->
+    <div id="toast" class="pointer-events-none fixed bottom-4 right-4 md:bottom-6 md:right-6 px-4 py-2 rounded-lg bg-[#23262b] border border-[#3a3f47] text-xs text-[#f2efe9] shadow-xl opacity-0 translate-y-2 transition-all duration-200 z-50"></div>
+  </main>
+
+  <script>
+    (() => {
+      // ==================== 配置与古典矿物色板 ====================
+      const LOGICAL_W = 900;
+      const LOGICAL_H = 675;
+      const BASE_CIRCLE_VERTS = 96;      // 初始墨滴高细分顶点数
+      const MAX_EDGE_LEN = 12;           // 自适应细分阈值（像素）
+      const MAX_VERTS_PER_DROP = 2200;   // 单个墨滴顶点上限，防止性能卡顿
+      const MAX_HISTORY = 24;            // 最大撤销步数
+
+      const MINERAL_PALETTE = [
+        { name: '靛蓝', hex: '#1D3557' },
+        { name: '茜红', hex: '#9B2226' },
+        { name: '赭石', hex: '#CA6702' },
+        { name: '墨绿', hex: '#2D6A4F' },
+        { name: '铅白', hex: '#F4F1DE' },
+        { name: '泥金', hex: '#D4A373' },
+        { name: '玄黑', hex: '#1B1B1E' },
+        { name: '群青', hex: '#3A5A8C' }
+      ];
+
+      // ==================== 状态管理 ====================
+      const state = {
+        drops: [],             // Array<{ color: string, vertices: Float64Array }> -> 交错存储 [x0, y0, x1, y1, ...]
+        history: [],           // 撤销栈
+        bgColor: '#F4F1DE',
+        activeColor: '#1D3557',
+        activeTool: 'drop',    // 'drop' | 'tine' | 'comb' | 'swirl'
+        dropSize: 48,
+        strength: 42,
+        sharpness: 26,
+        combSpacing: 36,
+        combDir: 'auto',       // 'auto' | 'horizontal' | 'vertical'
+        isPointerDown: false,
+        lastPos: null,
+        needsRender: true,
+        presetToggle: 0
+      };
+
+      // ==================== DOM 元素 ====================
+      const canvas = document.getElementById('marblingCanvas');
+      const ctx = canvas.getContext('2d');
+      const paletteGrid = document.getElementById('paletteGrid');
+      const customColorInput = document.getElementById('customColor');
+      const dropCountBadge = document.getElementById('dropCountBadge');
+      const statusHint = document.getElementById('statusHint');
+      const btnUndo = document.getElementById('btnUndo');
+      const toastEl = document.getElementById('toast');
+
+      const dropSizeInput = document.getElementById('dropSize');
+      const strengthInput = document.getElementById('strength');
+      const sharpnessInput = document.getElementById('sharpness');
+      const combSpacingInput = document.getElementById('combSpacing');
+
+      const valDropSize = document.getElementById('valDropSize');
+      const valStrength = document.getElementById('valStrength');
+      const valSharpness = document.getElementById('valSharpness');
+      const valCombSpacing = document.getElementById('valCombSpacing');
+
+      // ==================== 工具提示函数 ====================
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-2');
+        }, 2000);
+      }
+
+      // ==================== 历史记录快照 ====================
+      function saveHistory() {
+        const snapshot = {
+          bgColor: state.bgColor,
+          drops: state.drops.map(d => ({
+            color: d.color,
+            vertices: new Float64Array(d.vertices)
+          }))
+        };
+        state.history.push(snapshot);
+        if (state.history.length > MAX_HISTORY) {
+          state.history.shift();
+        }
+        updateUndoButton();
+      }
+
+      function undo() {
+        if (state.history.length === 0) return;
+        const prev = state.history.pop();
+        state.bgColor = prev.bgColor;
+        state.drops = prev.drops;
+        updateBgButtons();
+        updateDropCount();
+        updateUndoButton();
+        state.needsRender = true;
+        showToast('已撤销上一步操作');
+      }
+
+      function updateUndoButton() {
+        btnUndo.disabled = state.history.length === 0;
+      }
+
+      function updateDropCount() {
+        dropCountBadge.textContent = `${state.drops.length} 滴墨`;
+      }
+
+      // ==================== 核心数学模拟（Aubrey Jaffer 公式） ====================
+
+      /**
+       * 创建高细分圆形多边形
+       */
+      function createCircleVertices(cx, cy, r, count = BASE_CIRCLE_VERTS) {
+        const verts = new Float64Array(count * 2);
+        const step = (Math.PI * 2) / count;
+        for (let i = 0; i < count; i++) {
+          const angle = i * step;
+          verts[i * 2] = cx + Math.cos(angle) * r;
+          verts[i * 2 + 1] = cy + Math.sin(angle) * r;
+        }
+        return verts;
+      }
+
+      /**
+       * 边长自适应细分：当边被拉长超过阈值时插入中点，防止锯齿与撕裂
+       */
+      function subdivideDrop(drop) {
+        const v = drop.vertices;
+        const n = v.length / 2;
+        if (n >= MAX_VERTS_PER_DROP) return;
+
+        const maxLenSq = MAX_EDGE_LEN * MAX_EDGE_LEN;
+        let needSubdiv = false;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const dx = v[j * 2] - v[i * 2];
+          const dy = v[j * 2 + 1] - v[i * 2 + 1];
+          if (dx * dx + dy * dy > maxLenSq) {
+            needSubdiv = true;
+            break;
+          }
+        }
+        if (!needSubdiv) return;
+
+        const out = [];
+        let added = 0;
+        const budget = MAX_VERTS_PER_DROP - n;
+
+        for (let i = 0; i < n; i++) {
+          const x1 = v[i * 2];
+          const y1 = v[i * 2 + 1];
+          out.push(x1, y1);
+
+          if (added < budget) {
+            const j = (i + 1) % n;
+            const x2 = v[j * 2];
+            const y2 = v[j * 2 + 1];
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            if (dx * dx + dy * dy > maxLenSq) {
+              out.push((x1 + x2) * 0.5, (y1 + y2) * 0.5);
+              added++;
+            }
+          }
+        }
+        drop.vertices = new Float64Array(out);
+      }
+
+      /**
+       * 1. 滴墨位移公式:
+       * p' = c + (p - c) * sqrt(1 + r^2 / ||p - c||^2)
+       */
+      function addInkDrop(cx, cy, r, color, recordHistory = true) {
+        if (recordHistory) saveHistory();
+        const r2 = r * r;
+
+        for (let i = 0; i < state.drops.length; i++) {
+          const drop = state.drops[i];
+          const v = drop.vertices;
+          for (let j = 0; j < v.length; j += 2) {
+            const dx = v[j] - cx;
+            const dy = v[j + 1] - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > 1e-6) {
+              const scale = Math.sqrt(1 + r2 / d2);
+              v[j] = cx + dx * scale;
+              v[j + 1] = cy + dy * scale;
+            }
+          }
+          subdivideDrop(drop);
+        }
+
+        state.drops.push({
+          color,
+          vertices: createCircleVertices(cx, cy, r, BASE_CIRCLE_VERTS)
+        });
+        updateDropCount();
+        state.needsRender = true;
+      }
+
+      /**
+       * 2. 针挑 (Tine) 指数衰减位移公式:
+       * p' = p + z * (u^d) * M
+       * 其中 z 为强度系数，c 为衰减尺度，d 为点到拖拽直线的垂直距离，M 为单位方向向量
+       */
+      function applyTine(x0, y0, mx, my, z, cWidth) {
+        const len = Math.hypot(mx, my);
+        if (len < 1e-4) return;
+        const ux = mx / len;
+        const uy = my / len;
+        const u = Math.pow(0.5, 1 / Math.max(4, cWidth));
+
+        for (let i = 0; i < state.drops.length; i++) {
+          const drop = state.drops[i];
+          const v = drop.vertices;
+          for (let j = 0; j < v.length; j += 2) {
+            const px = v[j] - x0;
+            const py = v[j + 1] - y0;
+            // 点到直线 (经过 x0,y0，方向 ux,uy) 的垂直距离
+            const d = Math.abs(px * uy - py * ux);
+            if (d > cWidth * 7) continue; // 远端衰减几乎为零，跳过加速
+            const disp = z * Math.pow(u, d);
+            v[j] += disp * ux;
+            v[j + 1] += disp * uy;
+          }
+          subdivideDrop(drop);
+        }
+        state.needsRender = true;
+      }
+
+      /**
+       * 3. 梳子 (Comb) 平行多齿位移:
+       * 多个等距平行针挑同时叠加作用
+       */
+      function applyComb(x0, y0, mx, my, z, cWidth, spacing, dirMode) {
+        let ux = mx;
+        let uy = my;
+        const len = Math.hypot(ux, uy);
+
+        if (dirMode === 'horizontal') {
+          if (Math.abs(mx) < 0.2) return;
+          ux = mx >= 0 ? 1 : -1;
+          uy = 0;
+        } else if (dirMode === 'vertical') {
+          if (Math.abs(my) < 0.2) return;
+          ux = 0;
+          uy = my >= 0 ? 1 : -1;
+        } else {
+          if (len < 0.4) return;
+          ux /= len;
+          uy /= len;
+        }
+
+        // 法线方向，用于排列梳齿
+        const nx = -uy;
+        const ny = ux;
+        const u = Math.pow(0.5, 1 / Math.max(3, cWidth));
+        const maxRange = Math.max(LOGICAL_W, LOGICAL_H) * 1.4;
+        const halfCount = Math.ceil(maxRange / spacing);
+
+        for (let i = 0; i < state.drops.length; i++) {
+          const drop = state.drops[i];
+          const v = drop.vertices;
+          for (let j = 0; j < v.length; j += 2) {
+            const px = v[j] - x0;
+            const py = v[j + 1] - y0;
+            // 在法线方向上的投影位置（周期性对应最近的梳齿）
+            const projN = px * nx + py * ny;
+            const nearestIdx = Math.round(projN / spacing);
+            if (Math.abs(nearestIdx) > halfCount) continue;
+            const d = Math.abs(projN - nearestIdx * spacing);
+            const disp = z * Math.pow(u, d);
+            v[j] += disp * ux;
+            v[j + 1] += disp * uy;
+          }
+          subdivideDrop(drop);
+        }
+        state.needsRender = true;
+      }
+
+      /**
+       * 4. 漩涡 (Swirl) 局部旋转涡流
+       */
+      function applySwirl(cx, cy, radius, angleStrength) {
+        const sigma2 = radius * radius;
+        for (let i = 0; i < state.drops.length; i++) {
+          const drop = state.drops[i];
+          const v = drop.vertices;
+          for (let j = 0; j < v.length; j += 2) {
+            const dx = v[j] - cx;
+            const dy = v[j + 1] - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > sigma2 * 6) continue;
+            const theta = angleStrength * Math.exp(-d2 / (2 * sigma2));
+            const cosT = Math.cos(theta);
+            const sinT = Math.sin(theta);
+            v[j] = cx + dx * cosT - dy * sinT;
+            v[j + 1] = cy + dx * sinT + dy * cosT;
+          }
+          subdivideDrop(drop);
+        }
+        state.needsRender = true;
+      }
+
+      // ==================== 经典示例生成 ====================
+      function loadClassicPreset() {
+        saveHistory();
+        state.drops = [];
+        state.bgColor = '#F4F1DE';
+        updateBgButtons();
+
+        const isGelgit = state.presetToggle % 2 === 1;
+        state.presetToggle++;
+
+        // 先铺设古典矿物色同心与交错墨滴
+        const colors = ['#1D3557', '#3A5A8C', '#D4A373', '#9B2226', '#2D6A4F', '#CA6702', '#F4F1DE'];
+        const cols = 6;
+        const rows = 4;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = (c + 0.5 + (Math.random() - 0.5) * 0.28) * (LOGICAL_W / cols);
+            const cy = (r + 0.5 + (Math.random() - 0.5) * 0.28) * (LOGICAL_H / rows);
+            const color = colors[(r * cols + c) % colors.length];
+            addInkDrop(cx, cy, 42 + Math.random() * 14, color, false);
+          }
+        }
+
+        // 中心再点几滴高亮色
+        addInkDrop(LOGICAL_W * 0.32, LOGICAL_H * 0.45, 52, '#1D3557', false);
+        addInkDrop(LOGICAL_W * 0.32, LOGICAL_H * 0.45, 28, '#D4A373', false);
+        addInkDrop(LOGICAL_W * 0.68, LOGICAL_H * 0.52, 56, '#9B2226', false);
+        addInkDrop(LOGICAL_W * 0.68, LOGICAL_H * 0.52, 28, '#F4F1DE', false);
+
+        if (!isGelgit) {
+          // Nonpareil 细梳纹：水平大齿往复 + 垂直细齿梳拉
+          applyComb(0, LOGICAL_H * 0.5, 1, 0, 58, 22, 64, 'horizontal');
+          applyComb(LOGICAL_W * 0.5, 0, 0, 1, 46, 10, 26, 'vertical');
+          showToast('已生成：Nonpareil 细梳纹');
+        } else {
+          // Gelgit 往复纹 + 漩涡
+          applyComb(0, LOGICAL_H * 0.5, 1, 0, 75, 28, 86, 'horizontal');
+          applySwirl(LOGICAL_W * 0.35, LOGICAL_H * 0.48, 70, 0.55);
+          applySwirl(LOGICAL_W * 0.65, LOGICAL_H * 0.52, 70, -0.55);
+          showToast('已生成：Gelgit 漩涡纹');
+        }
+        updateDropCount();
+        state.needsRender = true;
+      }
+
+      // ==================== 渲染逻辑 ====================
+      function renderToContext(targetCtx, width, height) {
+        const sx = width / LOGICAL_W;
+        const sy = height / LOGICAL_H;
+
+        targetCtx.save();
+        targetCtx.fillStyle = state.bgColor;
+        targetCtx.fillRect(0, 0, width, height);
+
+        targetCtx.scale(sx, sy);
+        for (let i = 0; i < state.drops.length; i++) {
+          const drop = state.drops[i];
+          const v = drop.vertices;
+          if (v.length < 6) continue;
+          targetCtx.beginPath();
+          targetCtx.moveTo(v[0], v[1]);
+          for (let j = 2; j < v.length; j += 2) {
+            targetCtx.lineTo(v[j], v[j + 1]);
+          }
+          targetCtx.closePath();
+          targetCtx.fillStyle = drop.color;
+          targetCtx.fill();
+        }
+        targetCtx.restore();
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.round(rect.width * dpr));
+        const h = Math.max(1, Math.round(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+          state.needsRender = true;
+        }
+      }
+
+      function animationLoop() {
+        if (state.needsRender) {
+          renderToContext(ctx, canvas.width, canvas.height);
+          state.needsRender = false;
+        }
+        requestAnimationFrame(animationLoop);
+      }
+
+      // ==================== 指针坐标映射 ====================
+      function getLogicalPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * LOGICAL_W;
+        const y = ((e.clientY - rect.top) / rect.height) * LOGICAL_H;
+        return { x, y };
+      }
+
+      // ==================== 画布交互事件 ====================
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        const pos = getLogicalPos(e);
+        state.isPointerDown = true;
+        state.lastPos = pos;
+
+        if (state.activeTool === 'drop') {
+          addInkDrop(pos.x, pos.y, state.dropSize, state.activeColor, true);
+        } else {
+          saveHistory();
+          if (state.activeTool === 'swirl') {
+            applySwirl(pos.x, pos.y, state.sharpness * 2.4, state.strength * 0.008);
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isPointerDown || !state.lastPos) return;
+        e.preventDefault();
+        const pos = getLogicalPos(e);
+        const dx = pos.x - state.lastPos.x;
+        const dy = pos.y - state.lastPos.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (state.activeTool === 'drop') {
+          // 拖动时持续滴墨
+          if (dist >= state.dropSize * 0.65) {
+            addInkDrop(pos.x, pos.y, state.dropSize * (0.75 + Math.random() * 0.35), state.activeColor, false);
+            state.lastPos = pos;
+          }
+        } else if (state.activeTool === 'tine') {
+          if (dist >= 1.5) {
+            const stepStrength = Math.min(state.strength * 0.48, dist * 1.15);
+            applyTine(state.lastPos.x, state.lastPos.y, dx, dy, stepStrength, state.sharpness);
+            state.lastPos = pos;
+          }
+        } else if (state.activeTool === 'comb') {
+          if (dist >= 2) {
+            const stepStrength = Math.min(state.strength * 0.45, dist * 1.1);
+            applyComb(
+              state.lastPos.x,
+              state.lastPos.y,
+              dx,
+              dy,
+              stepStrength,
+              state.sharpness * 0.55,
+              state.combSpacing,
+              state.combDir
+            );
+            state.lastPos = pos;
+          }
+        } else if (state.activeTool === 'swirl') {
+          const dir = dx >= 0 ? 1 : -1;
+          applySwirl(pos.x, pos.y, state.sharpness * 2.4, dir * state.strength * 0.006);
+          state.lastPos = pos;
+        }
+      });
+
+      function endPointer(e) {
+        if (state.isPointerDown) {
+          state.isPointerDown = false;
+          state.lastPos = null;
+          if (e && e.pointerId !== undefined && canvas.hasPointerCapture(e.pointerId)) {
+            canvas.releasePointerCapture(e.pointerId);
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // ==================== UI 绑定 ====================
+      function renderPalette() {
+        paletteGrid.innerHTML = '';
+        MINERAL_PALETTE.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.className = 'flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-[#24272c] transition-colors cursor-pointer';
+          btn.title = `${item.name} (${item.hex})`;
+          btn.innerHTML = `
+            <span class="swatch-dot w-7 h-7 rounded-full border border-white/15 transition-all" style="background:${item.hex}" data-hex="${item.hex}"></span>
+            <span class="text-[10px] text-[#9ca0a8]">${item.name}</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.activeColor = item.hex;
+            customColorInput.value = item.hex;
+            updatePaletteSelection();
+          });
+          paletteGrid.appendChild(btn);
+        });
+        updatePaletteSelection();
+      }
+
+      function updatePaletteSelection() {
+        const dots = paletteGrid.querySelectorAll('.swatch-dot');
+        dots.forEach((dot) => {
+          const isMatch = dot.dataset.hex.toLowerCase() === state.activeColor.toLowerCase();
+          dot.classList.toggle('swatch-active', isMatch);
+        });
+      }
+
+      customColorInput.addEventListener('input', (e) => {
+        state.activeColor = e.target.value;
+        updatePaletteSelection();
+      });
+
+      // 工具按钮
+      const toolHints = {
+        drop: '点击或拖动铺滴墨色',
+        tine: '在画布上按住拖动进行单齿针挑',
+        comb: '拖动多齿平行梳拉出经典纹样',
+        swirl: '按住或左右拖动生成局部漩涡'
+      };
+
+      function updateToolUI() {
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          const active = btn.dataset.tool === state.activeTool;
+          btn.className = active
+            ? 'tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer bg-[#2b261f] border-[#e8c796] text-[#f4d8ad]'
+            : 'tool-btn flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded-xl border text-xs transition-all cursor-pointer bg-[#212429] border-[#2e3238] text-[#9ca0a8] hover:text-[#e8e6e1] hover:border-[#3e434b]';
+        });
+
+        document.querySelectorAll('.param-group').forEach((group) => {
+          const targets = group.dataset.for.split(' ');
+          group.classList.toggle('hidden', !targets.includes(state.activeTool));
+        });
+
+        statusHint.textContent = toolHints[state.activeTool] || '';
+      }
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTool = btn.dataset.tool;
+          updateToolUI();
+        });
+      });
+
+      // 梳子方向
+      function updateDirUI() {
+        document.querySelectorAll('.dir-btn').forEach((btn) => {
+          const active = btn.dataset.dir === state.combDir;
+          btn.className = active
+            ? 'dir-btn py-1.5 text-[11px] rounded-lg border transition-all cursor-pointer bg-[#2b261f] border-[#e8c796] text-[#f4d8ad]'
+            : 'dir-btn py-1.5 text-[11px] rounded-lg border transition-all cursor-pointer bg-[#262a30] border-[#353a42] text-[#a5a9b1] hover:text-white';
+        });
+      }
+
+      document.querySelectorAll('.dir-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.combDir = btn.dataset.dir;
+          updateDirUI();
+        });
+      });
+
+      // 底色按钮
+      function updateBgButtons() {
+        document.querySelectorAll('.bg-btn').forEach((btn) => {
+          const active = btn.dataset.bg.toLowerCase() === state.bgColor.toLowerCase();
+          btn.className = active
+            ? 'bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer bg-[#2b261f] border-[#e8c796] text-[#f4d8ad]'
+            : 'bg-btn flex items-center justify-center gap-1.5 py-1.5 rounded-lg border text-[11px] transition-all cursor-pointer bg-[#212429] border-[#2e3238] text-[#a5a9b1] hover:text-white';
+        });
+      }
+
+      document.querySelectorAll('.bg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          saveHistory();
+          state.bgColor = btn.dataset.bg;
+          updateBgButtons();
+          state.needsRender = true;
+        });
+      });
+
+      // 滑块事件
+      dropSizeInput.addEventListener('input', (e) => {
+        state.dropSize = Number(e.target.value);
+        valDropSize.textContent = state.dropSize;
+      });
+      strengthInput.addEventListener('input', (e) => {
+        state.strength = Number(e.target.value);
+        valStrength.textContent = state.strength;
+      });
+      sharpnessInput.addEventListener('input', (e) => {
+        state.sharpness = Number(e.target.value);
+        valSharpness.textContent = state.sharpness;
+      });
+      combSpacingInput.addEventListener('input', (e) => {
+        state.combSpacing = Number(e.target.value);
+        valCombSpacing.textContent = state.combSpacing;
+      });
+
+      // 快捷操作按钮
+      btnUndo.addEventListener('click', undo);
+
+      document.getElementById('btnSplatter').addEventListener('click', () => {
+        saveHistory();
+        const count = 12;
+        for (let i = 0; i < count; i++) {
+          const cx = 60 + Math.random() * (LOGICAL_W - 120);
+          const cy = 50 + Math.random() * (LOGICAL_H - 100);
+          const r = 18 + Math.random() * 36;
+          const color = MINERAL_PALETTE[Math.floor(Math.random() * MINERAL_PALETTE.length)].hex;
+          addInkDrop(cx, cy, r, color, false);
+        }
+        showToast('已随机洒入 12 滴矿物墨色');
+      });
+
+      document.getElementById('btnPreset').addEventListener('click', loadClassicPreset);
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        if (state.drops.length === 0) return;
+        saveHistory();
+        state.drops = [];
+        updateDropCount();
+        state.needsRender = true;
+        showToast('画布已清空');
+      });
+
+      // 高清无水印导出 PNG
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const mode = document.getElementById('exportScale').value;
+        let outW = LOGICAL_W;
+        let outH = LOGICAL_H;
+
+        if (mode === '2') {
+          outW = LOGICAL_W * 2;
+          outH = LOGICAL_H * 2;
+        } else if (mode === '2400') {
+          outW = 2400;
+          outH = Math.round((2400 / LOGICAL_W) * LOGICAL_H);
+        }
+
+        const offscreen = document.createElement('canvas');
+        offscreen.width = outW;
+        offscreen.height = outH;
+        const offCtx = offscreen.getContext('2d');
+        renderToContext(offCtx, outW, outH);
+
+        const link = document.createElement('a');
+        link.download = `ebru-marble-${outW}x${outH}-${Date.now()}.png`;
+        link.href = offscreen.toDataURL('image/png');
+        link.click();
+        showToast(`已导出 ${outW} × ${outH} 高清无水印 PNG`);
+      });
+
+      // 键盘 Ctrl+Z 撤销
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          undo();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // ==================== 初始化 ====================
+      window.onload = function () {
+        renderPalette();
+        updateToolUI();
+        updateDirUI();
+        updateBgButtons();
+        resizeCanvas();
+        loadClassicPreset();
+        requestAnimationFrame(animationLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
