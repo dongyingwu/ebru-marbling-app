@@ -2,12 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>浮水染纸工坊 · Ebru Marbling Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./styles.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=Inter:wght@400;500;600&display=swap');
-
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -21,11 +19,11 @@
       overflow: hidden;
       background-color: #111214;
       color: #e8e6e1;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
 
     .font-serif-sc {
-      font-family: 'Noto Serif SC', Georgia, serif;
+      font-family: "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
     }
 
     /* 自定义滑块样式 */
@@ -961,12 +959,29 @@
         const offCtx = offscreen.getContext('2d');
         renderToContext(offCtx, outW, outH);
 
-        const link = document.createElement('a');
-        link.download = `ebru-marble-${outW}x${outH}-${Date.now()}.png`;
-        link.href = offscreen.toDataURL('image/png');
-        link.click();
-        showToast(`已导出 ${outW} × ${outH} 高清无水印 PNG`);
+        const dataUrl = offscreen.toDataURL('image/png');
+        const filename = `ebru-marble-${outW}x${outH}-${Date.now()}.png`;
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveImage === 'function') {
+          showToast('正在保存图片到相册…');
+          window.AndroidBridge.saveImage(dataUrl, filename);
+        } else {
+          const link = document.createElement('a');
+          link.download = filename;
+          link.href = dataUrl;
+          link.click();
+          showToast(`已导出 ${outW} × ${outH} 高清无水印 PNG`);
+        }
       });
+
+      // Android 原生相册保存回调
+      window.__onEbruSaveResult = function (ok, message) {
+        if (ok) {
+          showToast(message || '已保存到相册 Pictures/EbruMarbling');
+        } else {
+          showToast(message || '保存失败，请重试');
+        }
+      };
 
       // 键盘 Ctrl+Z 撤销
       window.addEventListener('keydown', (e) => {

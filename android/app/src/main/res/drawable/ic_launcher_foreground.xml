@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer antique gold droplet -->
+    <path
+        android:fillColor="#E8C796"
+        android:pathData="M54,23 C54,23 32,48.5 32,63.5 C32,75.9 41.8,86 54,86 C66.2,86 76,75.9 76,63.5 C76,48.5 54,23 54,23 Z" />
+    <!-- Inner indigo marbled basin -->
+    <path
+        android:fillColor="#1D3557"
+        android:pathData="M54,30 C54,30 37,51 37,63.5 C37,72.9 44.6,80.5 54,80.5 C63.4,80.5 71,72.9 71,63.5 C71,51 54,30 54,30 Z" />
+    <!-- Combed Ebru wave ribbons -->
+    <path
+        android:fillColor="#D4A373"
+        android:pathData="M37.4,60 C43,53 49,64 56,57 C62,51 67,55 70.6,59 L71,64 C66,59 61,56 55.5,61.5 C49,68 43,58 37,64.5 Z" />
+    <path
+        android:fillColor="#9B2226"
+        android:pathData="M37.8,67.5 C44,61 50,72 57.5,65.5 C63,60.5 67.5,63 70.7,66.5 C69.5,73.8 63.5,79.5 55.5,80.4 C50,75 44,72.5 39.2,71.5 Z" />
+    <!-- Warm cream highlight -->
+    <path
+        android:fillColor="#F4F1DE"
+        android:fillAlpha="0.88"
+        android:pathData="M48,47 C45.5,51.5 43.2,55.5 42.2,59.5 C43.8,57.5 45.8,54.2 48.2,49.8 C49.4,47.5 49.4,46.2 48,47 Z" />
+</vector>

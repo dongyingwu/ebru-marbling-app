@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dongyingwu.ebrumarbling'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.dongyingwu.ebrumarbling"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+// Keep ../../www as the single source of truth for the web app assets.
+def copyWebAssets = tasks.register('copyWebAssets', Copy) {
+    from rootProject.file('../www')
+    into layout.projectDirectory.dir('src/main/assets/www')
+}
+
+tasks.named('preBuild') {
+    dependsOn(copyWebAssets)
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

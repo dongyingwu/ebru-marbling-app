@@ -1,0 +1,15 @@
+# Gradle / Android build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# macOS / editor files
+.DS_Store
+.idea/
+*.iml
